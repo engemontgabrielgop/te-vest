@@ -56,6 +56,15 @@ dialog{border:0;border-radius:20px;padding:20px;background:var(--papel);color:va
 .off{background:#f6e0bd;color:#70430f;font-size:13px;font-weight:600;border-radius:10px;padding:8px 12px}
 @media(min-width:520px){.grade{grid-template-columns:repeat(3,1fr)}}
 @media(prefers-reduced-motion:no-preference){.folha{animation:ab .18s ease-out}@keyframes ab{from{transform:translateY(14px);opacity:.6}}}
+
+.fichas.f2,#fc{margin-top:-4px}.ficha.f2{min-height:34px;font-size:13px}
+.etq{font-family:DM,sans-serif;color:#3b1219;display:flex;flex-direction:column;justify-content:center;gap:1mm;padding:2.5mm 4mm;box-sizing:border-box;overflow:hidden;border-left:1.2mm solid #7a2232}
+.etq .em{font-family:Cardo,serif;font-size:11pt;letter-spacing:.3px;line-height:1}.etq .em i{display:inline-block;width:1.4mm;height:1.4mm;border-radius:50%;background:#c79a5a;margin:0 .6mm;vertical-align:middle}
+.etq .en{font-size:8.5pt;font-weight:700;line-height:1.15;max-height:2.3em;overflow:hidden}.etq .ep{font-size:8pt}.etq .ev{font-size:15pt;font-weight:800;line-height:1.05}.etq .ec{font-size:7pt;letter-spacing:.5px;color:#6b4a4f}
+.etqp{display:flex;justify-content:center;padding:14px;background:var(--papel);border-radius:16px}.etqp .etq{width:63.5mm;height:38.1mm;background:#fff;border-radius:2mm;box-shadow:0 2px 10px rgba(80,30,30,.15)}
+#imp{display:none}
+@media print{@page{size:A4;margin:0}body>*:not(#imp){display:none!important}#imp{display:block;background:#fff}html,body,#imp .folha{background:#fff!important;margin:0}
+#imp .folha{width:210mm;height:297mm;box-sizing:border-box;padding:15.15mm 7.2mm 0;display:grid;grid-template-columns:repeat(3,63.5mm);grid-auto-rows:38.1mm;column-gap:2.5mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}#imp .etq{width:63.5mm;height:38.1mm}}
 </style>
 </head>
 <body>
@@ -63,7 +72,7 @@ dialog{border:0;border-radius:20px;padding:20px;background:var(--papel);color:va
 <script src="firebase.js"></script>
 <script>
 'use strict';
-const VERSAO = 2;
+const VERSAO = 3;
 const $ = (s, r = document) => r.querySelector(s);
 const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sa = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -83,7 +92,7 @@ const ic = (p, c = 'i') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="t
 const I = { casa: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', cabide: '<path d="M12 9V8a2 2 0 1 0-2-2M12 9l9 7.2a1 1 0 0 1-.6 1.8H3.6a1 1 0 0 1-.6-1.8z"/>', mais: '<path d="M12 5v14M5 12h14"/>', caixa: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M15 15h2"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', volta: '<path d="M15 5l-7 7 7 7"/>' };
 const TV = { disponivel: 'À venda', reservada: 'Reservada', vendida: 'Vendida', devolvida: 'Devolvida' };
 const PAG = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito' };
-const CATS = ['Vestido', 'Blusa e camisa', 'Calça', 'Saia', 'Short', 'Casaco', 'Calçado', 'Bolsa', 'Acessório', 'Infantil', 'Outro'];
+const CATS = ['Vestido', 'Conjunto', 'Blusa e camisa', 'Calça', 'Saia', 'Short', 'Casaco', 'Calçado', 'Bolsa', 'Acessório', 'Infantil', 'Outro'];
 const SAI = ['Embalagem', 'Frete', 'Divulgação', 'Aluguel', 'Contas', 'Compra de peças', 'Retirada das donas do brechó', 'Outra saída'], ENT = ['Dinheiro colocado no caixa', 'Outra entrada'];
 /* Não são despesa nem receita do mês: compra vira custo da peça quando vende; retirada e aporte só movem o dinheiro. */
 const NEUTRO = ['Compra de peças', 'Retirada das donas do brechó', 'Dinheiro colocado no caixa'];
@@ -158,7 +167,7 @@ const vazio = (t, s, b = '') => `<div class="cartao vazio"><h3>${t}</h3><p class
 
 function inicio() {
   const r = resumo(iso().slice(0, 7)), av = pecas().filter(p => p.status === 'disponivel').length, pg = aPagar(), par = pecas().filter(parada), res = pecas().filter(p => p.status === 'reservada'), n = meuNome();
-  return `<div class="pilha g"><h1>${n ? 'Olá, ' + E(n) : 'Olá!'}</h1>${temEx() ? `<section class="cartao lin ent"><span class="cresce"><b>Você está vendo peças de exemplo.</b><br><span class="dica">Explore à vontade. Quando terminar, apague os exemplos.</span></span><button class="bt m" data-a="tiraEx">Apagar</button></section>` : ''}
+  return `<div class="pilha g">${temEx() ? `<section class="cartao lin ent"><span class="cresce"><b>Você está vendo peças de exemplo.</b><br><span class="dica">Explore à vontade. Quando terminar, apague os exemplos.</span></span><button class="bt m" data-a="tiraEx">Apagar</button></section>` : ''}
   <section class="saldo"><div class="r">Saldo em caixa</div><div class="v num">${fm(r.saldo)}</div><div class="t num"><div><span>Vendas no mês</span><b>${fm(r.vendas)}</b></div><div><span>Lucro no mês</span><b>${fm(r.lucro)}</b></div><div><span>Peças à venda</span><b>${av}</b></div></div></section>
   <div class="dois"><button class="bt p" data-a="novaPeca">Nova peça</button><button class="bt" data-a="novoLanc" data-i="s">Lançar saída</button></div>
   ${pg.length || par.length || res.length ? `<section class="pilha">${pg.length ? `<button class="aviso" data-a="donas"><span class="cresce"><b>${fm(soma(pg, p => p.venda.repasse))} a pagar</b> para donas de peças consignadas</span>${ic('<path d="M9 5l7 7-7 7"/>', 'i')}</button>` : ''}${par.length ? `<button class="aviso" data-a="ver" data-i="paradas"><span class="cresce"><b>${par.length} ${par.length === 1 ? 'peça parada' : 'peças paradas'}</b> há mais de ${cfg().parada} dias</span>${ic('<path d="M9 5l7 7-7 7"/>')}</button>` : ''}${res.length ? `<button class="aviso" data-a="ver" data-i="reservada"><span class="cresce"><b>${res.length} ${res.length === 1 ? 'peça reservada' : 'peças reservadas'}</b> esperando a venda</span>${ic('<path d="M9 5l7 7-7 7"/>')}</button>` : ''}</section>` : ''}
@@ -166,12 +175,14 @@ function inicio() {
 }
 const cartaoP = p => `<button class="peca" data-a="peca" data-i="${p.id}"><span class="f">${figura(p)}<span class="et s ${p.status}">${TV[p.status]}</span></span><span class="c"><span class="pr num">${fm(p.status === 'vendida' ? p.venda.preco : p.preco)}</span><span class="corta forte">${E(p.nome)}</span><span class="dica">${E(p.cod)}${p.tam ? ', tam. ' + E(p.tam) : ''}</span>${parada(p) ? `<span><span class="et par">${dias(p.entrada)} dias parada</span></span>` : ''}</span></button>`;
 const FS = [['disponivel', 'À venda'], ['reservada', 'Reservadas'], ['vendida', 'Vendidas'], ['paradas', 'Paradas'], ['consig', 'Consignadas'], ['', 'Todas']];
-const estoque = () => `<div class="pilha"><h1>Estoque</h1><input class="busca" id="bq" type="search" placeholder="Buscar por nome, código ou tamanho" aria-label="Buscar peça" value="${E(fil.q)}"><div class="fichas" id="fs"></div><div id="lp"></div></div>`;
+const estoque = () => `<div class="pilha"><h1>Estoque</h1><input class="busca" id="bq" type="search" placeholder="Buscar por nome, código ou tamanho" aria-label="Buscar peça" value="${E(fil.q)}"><div class="fichas" id="fs"></div><div class="fichas" id="fc"></div><div id="lp"></div></div>`;
 function listaEstoque() {
   const T = pecas(), ok = (p, s) => s === 'paradas' ? parada(p) : s === 'consig' ? p.origem === 'consignada' && p.status !== 'devolvida' : !s || p.status === s, q = sa(fil.q).split(/\s+/).filter(Boolean);
-  const L = T.filter(p => ok(p, fil.s) && q.every(x => sa([p.nome, p.cod, p.cat, p.cor, 'tam ' + p.tam, p.origem === 'consignada' ? nomeDona(p) : ''].join(' ')).includes(x)));
-  $('#fs').innerHTML = FS.map(([k, n]) => `<button class="ficha" data-a="filtra" data-i="${k}" aria-pressed="${fil.s === k}">${n} <span class="num">${T.filter(p => ok(p, k)).length}</span></button>`).join('');
-  $('#lp').innerHTML = L.length ? `<div class="grade">${L.slice(0, fil.n).map(cartaoP).join('')}</div>${L.length > fil.n ? `<button class="bt l" style="margin-top:12px" data-a="maisP">Ver mais ${L.length - fil.n}</button>` : ''}` : vazio('Nada por aqui', fil.q ? 'Nenhuma peça com essa busca.' : 'Nenhuma peça nesta lista.');
+  const cats = CATS.filter(k => T.some(p => p.cat === k)); if (fil.c && !cats.includes(fil.c)) fil.c = '';
+  const L = T.filter(p => ok(p, fil.s) && (!fil.c || p.cat === fil.c) && q.every(x => sa([p.nome, p.cod, p.cat, p.cor, 'tam ' + p.tam, p.origem === 'consignada' ? nomeDona(p) : ''].join(' ')).includes(x)));
+  $('#fs').innerHTML = FS.map(([k, n]) => `<button class="ficha" data-a="filtra" data-i="${k}" aria-pressed="${fil.s === k}">${n} <span class="num">${T.filter(p => ok(p, k) && (!fil.c || p.cat === fil.c)).length}</span></button>`).join('');
+  $('#fc').innerHTML = cats.length > 1 ? [['', 'Todas as categorias'], ...cats.map(k => [k, k])].map(([k, n]) => `<button class="ficha f2" data-a="filtraC" data-i="${E(k)}" aria-pressed="${fil.c === k}">${E(n)}</button>`).join('') : '';
+  $('#lp').innerHTML = L.length ? `<div class="grade">${L.slice(0, fil.n).map(cartaoP).join('')}</div>${L.length > fil.n ? `<button class="bt l" style="margin-top:12px" data-a="maisP">Ver mais ${L.length - fil.n}</button>` : ''}` : vazio('Nada por aqui', fil.q || fil.c ? 'Nenhuma peça com essa busca.' : 'Nenhuma peça nesta lista.');
 }
 function caixa() {
   const r = resumo(mes); let dia = '';
@@ -198,7 +209,7 @@ function telaPeca(id) {
     ${p.status === 'vendida' ? '' : `<div class="dois">${p.status === 'devolvida' ? b('volta1', 'Voltar ao estoque', 'p') : b('vender', 'Vender', 'p') + b('divulgar', 'Divulgar', 'o')}</div>`}
     ${v ? `<section class="cartao tab"><h3>Venda</h3>${li('Data', fd(v.data))}${li('Cliente', E(v.cliente))}${li('Pagamento', PAG[v.pag] + (v.parc > 1 ? ' em ' + v.parc + 'x' : ''))}${li('Vendida por', E(v.por))}${v.cheio > v.preco ? li('Desconto', fm(v.cheio - v.preco)) : ''}${li('Valor recebido', fm(v.preco))}${v.taxa ? li('Taxa do cartão', '− ' + fm(v.taxa)) : ''}${v.repasse ? li('Repasse para ' + E(nomeDona(p)), '− ' + fm(v.repasse)) : ''}${custoDe(p) ? li('Custo', '− ' + fm(custoDe(p))) : ''}<div class="tot"><span>Lucro</span><span class="num ${lucroDe(p) < 0 ? 'vm' : 've'}">${fm(lucroDe(p))}</span></div>${v.repasse ? `<div class="aviso" style="margin-top:4px"><span class="cresce">${v.repPago ? 'Repasse pago em ' + fd(v.repPago) : 'Repasse ainda não foi pago'}</span><button class="bt m" data-a="repasse" data-i="${id}">${v.repPago ? 'Desfazer' : 'Marcar pago'}</button></div>` : ''}</section>` : ''}
     <section class="cartao tab">${li('Categoria', E(p.cat))}${li('Tamanho', E(p.tam))}${li('Cor', E(p.cor))}${li('Estado', E(p.estado))}${li('Medidas', E(p.med))}${li('Entrada', fd(p.entrada) + (p.status === 'disponivel' ? ` (${dias(p.entrada)} dias)` : ''))}${p.origem === 'consignada' ? li('Consignada de', E(nomeDona(p))) + li('A dona recebe', p.repT === 'pct' ? String(p.repV).replace('.', ',') + '% da venda' : fm(p.repV)) : li('Custo', fm(p.custo))}${p.extras ? li('Custos extras', fm(p.extras)) : ''}${li('Observação', E(p.obs))}</section>
-    <div class="dois">${v ? b('desvender', 'Desfazer venda') : b('editar', 'Editar')}${p.status === 'disponivel' ? b('reservar', 'Reservar') + b('baixar', 'Fazer promoção') : p.status === 'reservada' ? b('soltar', 'Tirar reserva') : ''}${p.origem === 'consignada' && ['disponivel', 'reservada'].includes(p.status) ? b('devolver', 'Devolver à dona') : ''}${b('excluir', 'Excluir', 'x')}</div></div>`;
+    <div class="dois">${v ? b('desvender', 'Desfazer venda') : b('editar', 'Editar')}${p.status !== 'vendida' && p.status !== 'devolvida' ? b('etiqueta', 'Imprimir etiqueta') : ''}${p.status === 'disponivel' ? b('reservar', 'Reservar') + b('baixar', 'Fazer promoção') : p.status === 'reservada' ? b('soltar', 'Tirar reserva') : ''}${p.origem === 'consignada' && ['disponivel', 'reservada'].includes(p.status) ? b('devolver', 'Devolver à dona') : ''}${b('excluir', 'Excluir', 'x')}</div></div>`;
   }, true);
   const p = D.pecas.get(id); if (p && p.mini && !f2[id]) fotoDe(p).then(s => { if (s) { f2[id] = s; const i = $('#ft', f.el); if (i) i.src = s; } });
 }
@@ -265,7 +276,7 @@ function telaVenda(id) {
 }
 
 /* ---------- DIVULGAR ---------- */
-const legenda = p => [`✨ ${p.nome}${p.tam ? ' • Tam. ' + p.tam : ''}`, p.med && '📏 ' + p.med, '💎 Estado: ' + p.estado, `🏷️ ${p.antes ? 'De ' + fm(p.antes) + ' por ' : ''}${fm(p.preco)}${cfg().pagTxt ? ' (' + cfg().pagTxt + ')' : ''}`, `Código: ${p.cod}. Chame no WhatsApp ou comente "QUERO"!`].filter(Boolean).join('\n');
+const legenda = p => [`${p.nome}${p.tam ? ' • Tam. ' + p.tam : ''}`, p.med && 'Medidas: ' + p.med, 'Estado: ' + p.estado, `${p.antes ? 'De ' + fm(p.antes) + ' por ' : ''}${fm(p.preco)}${cfg().pagTxt ? ' (' + cfg().pagTxt + ')' : ''}`, `Código: ${p.cod}. Chame no WhatsApp ou comente "QUERO".`].filter(Boolean).join('\n');
 const imagem = s => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = s; });
 async function arte(p, story) {
   await Promise.all(['60px Cardo', '400 30px DM', '700 30px DM'].map(x => document.fonts.load(x))); const W = 1080, H = story ? 1920 : 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), m = 64, topo = story ? 250 : 64, pe = story ? 300 : 64;
@@ -337,11 +348,12 @@ function telaBackup() { folha('Cópia de segurança', () => `<div class="pilha">
 let idbTem = false;
 const zap = (t, tel) => { let n = String(tel || '').replace(/\D/g, ''); if (n && n.length <= 11) n = '55' + n; open('https://wa.me/' + n + '?text=' + encodeURIComponent(t), '_blank'); };
 const A = {
-  volta: () => fecha(), aba: i => { aba = i; $('#tela').innerHTML = ''; scrollTo(0, 0); desenha(); }, ver: i => { fil = { q: '', s: i, c: '', n: 60 }; A.aba('estoque'); }, filtra: i => { fil.s = i; fil.n = 60; listaEstoque(); }, maisP: () => { fil.n += 60; listaEstoque(); },
+  volta: () => fecha(), aba: i => { aba = i; $('#tela').innerHTML = ''; scrollTo(0, 0); desenha(); }, ver: i => { fil = { q: '', s: i, c: '', n: 60 }; A.aba('estoque'); }, filtra: i => { fil.s = i; fil.n = 60; listaEstoque(); }, filtraC: i => { fil.c = i; fil.n = 60; listaEstoque(); }, maisP: () => { fil.n += 60; listaEstoque(); },
   mes: i => { const d = new Date(+mes.slice(0, 4), +mes.slice(5) - 1 + +i, 1); mes = iso(d).slice(0, 7); desenha(); },
   novaPeca: () => formPeca(), peca: telaPeca, editar: formPeca, vender: telaVenda, divulgar: telaDivulgar, novoLanc: t => formLanc(t), lanc: i => formLanc(null, i), donas: telaDonas, dona: telaDona, novaDona: () => formDona(), editaDona: i => formDona(i), fechamento: telaFech, ajustes: telaAjustes, backup: telaBackup,
   reservar: id => formCurto('Reservar peça', 'Para quem?', '', 'Reservar', v => { muda(id, { status: 'reservada', reserva: v }); toast('Peça reservada'); return true; }),
   tiraEx: () => tiraEx(), poeEx: () => exemplos(),
+  etiqueta: id => telaEtiqueta(id),
   soltar: id => { muda(id, { status: 'disponivel', reserva: '' }); toast('Peça de volta à venda'); },
   baixar: id => { const p = D.pecas.get(id); formCurto('Fazer promoção', `Novo preço (hoje ${fm(p.preco)})`, '', 'Aplicar', v => { const n = pm(v); if (!n || n >= p.preco) { toast('O novo preço precisa ser menor que o atual', 1); return false; } muda(id, { antes: p.antes || p.preco, preco: n }); toast('Promoção aplicada'); return true; }, 1); },
   devolver: async id => { if (await pergunta('Devolver à dona?', 'A peça sai do estoque, mas continua no histórico.', 'Devolver')) { muda(id, { status: 'devolvida', reserva: '' }); toast('Peça devolvida'); } },
@@ -458,6 +470,21 @@ async function tiraEx() {
   for (let k = 1; k <= 10; k++) gravaFoto('ex_' + k, null);
   try { localStorage.setItem('tevest_ex', 'apagado'); } catch {}
   desenha(); toast('Exemplos apagados');
+}
+
+/* ---------- ETIQUETA ---------- */
+// Folha A4 com 21 etiquetas de 63,5 x 38,1 mm (3 colunas e 7 linhas), o tamanho das folhas adesivas mais comuns.
+const etq = p => `<div class="etq"><div class="em">te<i></i>vest</div><div class="en">${E(p.nome)}</div><div class="ep">${p.tam ? 'Tam. ' + E(p.tam) : ''}</div><div class="ev num">${fm(p.preco)}</div><div class="ec">${E(p.cod)}</div></div>`;
+function telaEtiqueta(id) {
+  const p = D.pecas.get(id); if (!p) return;
+  const f = folha('Etiqueta', () => `<form class="pilha" novalidate><div class="etqp">${etq(p)}</div><p class="dica">Folha A4 com 21 etiquetas de 63,5 x 38,1 mm. Serve folha adesiva desse tamanho ou papel comum para recortar.</p><div class="dois">${campo('q', 'Quantas etiquetas', '1', 'inputmode="numeric"')}${campo('ini', 'Começar na posição', '1', 'inputmode="numeric"')}</div><p class="dica">Para aproveitar uma folha já usada, informe a primeira posição livre. Elas são contadas da esquerda para a direita, de cima para baixo.</p><button class="bt p l">Imprimir</button></form>`), F = $('form', f.el);
+  F.addEventListener('submit', e => {
+    e.preventDefault(); const q = parseInt(F.elements.q.value), ini = parseInt(F.elements.ini.value);
+    if (!(q >= 1)) return toast('Informe quantas etiquetas', 1); if (!(ini >= 1 && ini <= 21)) return toast('A posição vai de 1 a 21', 1); if (ini - 1 + q > 21) return toast('Cabem ' + (22 - ini) + ' etiquetas a partir dessa posição', 1);
+    document.querySelectorAll('#imp').forEach(x => x.remove()); const d = document.createElement('div'); d.id = 'imp';
+    d.innerHTML = '<div class="folha">' + Array.from({ length: 21 }, (_, k) => k >= ini - 1 && k < ini - 1 + q ? etq(p) : '<div></div>').join('') + '</div>'; document.body.append(d);
+    addEventListener('afterprint', () => d.remove(), { once: true }); setTimeout(() => print(), 60);
+  });
 }
 
 inicia();
