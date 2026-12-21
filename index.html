@@ -63,7 +63,7 @@ dialog{border:0;border-radius:20px;padding:20px;background:var(--papel);color:va
 <script src="firebase.js"></script>
 <script>
 'use strict';
-const VERSAO = 1;
+const VERSAO = 2;
 const $ = (s, r = document) => r.querySelector(s);
 const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sa = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -158,7 +158,7 @@ const vazio = (t, s, b = '') => `<div class="cartao vazio"><h3>${t}</h3><p class
 
 function inicio() {
   const r = resumo(iso().slice(0, 7)), av = pecas().filter(p => p.status === 'disponivel').length, pg = aPagar(), par = pecas().filter(parada), res = pecas().filter(p => p.status === 'reservada'), n = meuNome();
-  return `<div class="pilha g"><h1>${n ? 'Olá, ' + E(n) : 'Olá!'}</h1>
+  return `<div class="pilha g"><h1>${n ? 'Olá, ' + E(n) : 'Olá!'}</h1>${temEx() ? `<section class="cartao lin ent"><span class="cresce"><b>Você está vendo peças de exemplo.</b><br><span class="dica">Explore à vontade. Quando terminar, apague os exemplos.</span></span><button class="bt m" data-a="tiraEx">Apagar</button></section>` : ''}
   <section class="saldo"><div class="r">Saldo em caixa</div><div class="v num">${fm(r.saldo)}</div><div class="t num"><div><span>Vendas no mês</span><b>${fm(r.vendas)}</b></div><div><span>Lucro no mês</span><b>${fm(r.lucro)}</b></div><div><span>Peças à venda</span><b>${av}</b></div></div></section>
   <div class="dois"><button class="bt p" data-a="novaPeca">Nova peça</button><button class="bt" data-a="novoLanc" data-i="s">Lançar saída</button></div>
   ${pg.length || par.length || res.length ? `<section class="pilha">${pg.length ? `<button class="aviso" data-a="donas"><span class="cresce"><b>${fm(soma(pg, p => p.venda.repasse))} a pagar</b> para donas de peças consignadas</span>${ic('<path d="M9 5l7 7-7 7"/>', 'i')}</button>` : ''}${par.length ? `<button class="aviso" data-a="ver" data-i="paradas"><span class="cresce"><b>${par.length} ${par.length === 1 ? 'peça parada' : 'peças paradas'}</b> há mais de ${cfg().parada} dias</span>${ic('<path d="M9 5l7 7-7 7"/>')}</button>` : ''}${res.length ? `<button class="aviso" data-a="ver" data-i="reservada"><span class="cresce"><b>${res.length} ${res.length === 1 ? 'peça reservada' : 'peças reservadas'}</b> esperando a venda</span>${ic('<path d="M9 5l7 7-7 7"/>')}</button>` : ''}</section>` : ''}
@@ -183,7 +183,7 @@ function caixa() {
 }
 function mais() {
   const pg = aPagar(), l = (a, t, s) => `<button class="item" data-a="${a}"><span class="cresce"><b>${t}</b><br><span class="dica">${s}</span></span>${ic('<path d="M9 5l7 7-7 7"/>')}</button>`;
-  return `<div class="pilha g"><h1>Mais</h1><section class="cartao">${l('donas', 'Donas das consignadas', pg.length ? fm(soma(pg, p => p.venda.repasse)) + ' a pagar' : 'Quem deixou peça e quanto recebe')}${l('ajustes', 'Ajustes', 'Taxas do cartão, texto da postagem e seu nome')}${l('backup', 'Cópia de segurança', 'Baixar peças e caixa em planilha')}${nuvem && idbTem ? l('sobe', 'Enviar o teste para a nuvem', 'Peças cadastradas neste aparelho antes do login') : ''}</section>
+  return `<div class="pilha g"><h1>Mais</h1><section class="cartao">${l('donas', 'Donas das consignadas', pg.length ? fm(soma(pg, p => p.venda.repasse)) + ' a pagar' : 'Quem deixou peça e quanto recebe')}${l('ajustes', 'Ajustes', 'Taxas do cartão, texto da postagem e seu nome')}${l('backup', 'Cópia de segurança', 'Baixar peças e caixa em planilha')}${temEx() ? l('tiraEx', 'Apagar peças de exemplo', 'Tira as 10 peças fictícias') : !nuvem && !D.pecas.size && !D.lancs.size ? l('poeEx', 'Ver com peças de exemplo', 'Inclui 10 peças fictícias para conhecer o app') : ''}${nuvem && idbTem ? l('sobe', 'Enviar o teste para a nuvem', 'Peças cadastradas neste aparelho antes do login') : ''}</section>
   ${nuvem ? `<section class="cartao lin ent"><span class="dica cresce corta">${E(eu.email)}</span><button class="bt m" data-a="sair">Sair</button></section>` : '<section class="cartao"><b>Modo de teste</b><p class="dica">Tudo fica guardado só neste aparelho. Com o Firebase ligado, as duas pessoas veem os mesmos dados.</p></section>'}<p class="dica" style="text-align:center">te.vest, versão ${VERSAO}</p></div>`;
 }
 
@@ -341,6 +341,7 @@ const A = {
   mes: i => { const d = new Date(+mes.slice(0, 4), +mes.slice(5) - 1 + +i, 1); mes = iso(d).slice(0, 7); desenha(); },
   novaPeca: () => formPeca(), peca: telaPeca, editar: formPeca, vender: telaVenda, divulgar: telaDivulgar, novoLanc: t => formLanc(t), lanc: i => formLanc(null, i), donas: telaDonas, dona: telaDona, novaDona: () => formDona(), editaDona: i => formDona(i), fechamento: telaFech, ajustes: telaAjustes, backup: telaBackup,
   reservar: id => formCurto('Reservar peça', 'Para quem?', '', 'Reservar', v => { muda(id, { status: 'reservada', reserva: v }); toast('Peça reservada'); return true; }),
+  tiraEx: () => tiraEx(), poeEx: () => exemplos(),
   soltar: id => { muda(id, { status: 'disponivel', reserva: '' }); toast('Peça de volta à venda'); },
   baixar: id => { const p = D.pecas.get(id); formCurto('Fazer promoção', `Novo preço (hoje ${fm(p.preco)})`, '', 'Aplicar', v => { const n = pm(v); if (!n || n >= p.preco) { toast('O novo preço precisa ser menor que o atual', 1); return false; } muda(id, { antes: p.antes || p.preco, preco: n }); toast('Promoção aplicada'); return true; }, 1); },
   devolver: async id => { if (await pergunta('Devolver à dona?', 'A peça sai do estoque, mas continua no histórico.', 'Devolver')) { muda(id, { status: 'devolvida', reserva: '' }); toast('Peça devolvida'); } },
@@ -378,7 +379,7 @@ function entrar(msg) {
 }
 async function inicia() {
   history.replaceState({ n: 0 }, ''); const ks = await idb.chaves().catch(() => []), meus = ks.filter(k => /^(pecas|donas|lancs)\//.test(k)); idbTem = meus.length > 0;
-  if (!window.FIREBASE) { for (const k of ks) { const [c, i] = String(k).split('/'); if (D[c]) D[c].set(i, await idb.get(k)); } if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); return moldura(); }
+  if (!window.FIREBASE) { for (const k of ks) { const [c, i] = String(k).split('/'); if (D[c]) D[c].set(i, await idb.get(k)); } if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); let ja = 'x'; try { ja = localStorage.getItem('tevest_ex'); localStorage.setItem('tevest_ex', ja || 'feito'); } catch {} if (!ja && !D.pecas.size && !D.lancs.size) { await exemplos(); return moldura(); } return moldura(); }
   try {
     const B = 'https://www.gstatic.com/firebasejs/12.0.0/', [a, F, U] = await Promise.all(['app', 'firestore', 'auth'].map(x => import(B + 'firebase-' + x + '.js'))), app = a.initializeApp(window.FIREBASE), auth = U.getAuth(app); auth.languageCode = 'pt-BR';
     nuvem = { F, U, auth, db: F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }) };
@@ -388,6 +389,77 @@ async function inicia() {
     });
   } catch (e) { console.error(e); nuvem = null; $('#app').innerHTML = `<div class="app vazio" style="padding-top:30vh">${marca}<h3 style="margin-top:20px">Sem conexão</h3><p class="dica">Verifique a internet e tente de novo.</p><button class="bt p" style="margin-top:14px" onclick="location.reload()">Tentar de novo</button></div>`; }
 }
+/* ---------- PEÇAS DE EXEMPLO ---------- */
+// 10 peças fictícias, com desenho no lugar da foto. Todas têm o código começando com "ex_" e saem com um toque.
+const FORMAS = {
+  vestido: [[38,16],[44,14],[50,22],[56,14],[62,16],[64,40],[60,48],[78,110],[22,110],[40,48],[36,40]],
+  blusa: [[36,22],[44,20],[50,27],[56,20],[64,22],[82,36],[74,46],[66,40],[66,94],[34,94],[34,40],[26,46],[18,36]],
+  calca: [[32,16],[68,16],[73,112],[56,112],[50,46],[44,112],[27,112]],
+  saia: [[37,32],[63,32],[80,98],[20,98]],
+  short: [[30,36],[70,36],[75,82],[54,84],[50,62],[46,84],[25,82]],
+  casaco: [[36,18],[44,16],[50,32],[56,16],[64,18],[84,30],[90,94],[79,96],[70,46],[70,104],[30,104],[30,46],[21,96],[10,94],[16,30]],
+  infantil: [[41,30],[46,28],[50,34],[54,28],[59,30],[61,48],[58,54],[70,96],[30,96],[42,54],[39,48]]
+};
+function desenhaRoupa(c, W, H, x) {
+  const s = Math.min(W / 100, H / 125), ox = (W - 100 * s) / 2, oy = (H - 125 * s) / 2, P = (a, b) => [ox + a * s, oy + b * s];
+  const fundo = c.createLinearGradient(0, 0, 0, H); fundo.addColorStop(0, '#f8ece3'); fundo.addColorStop(1, '#ecd3c4'); c.fillStyle = fundo; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(122,34,50,.07)'; c.beginPath(); c.arc(W * .82, H * .14, W * .28, 0, 7); c.fill(); c.beginPath(); c.arc(W * .1, H * .9, W * .22, 0, 7); c.fill();
+  const forma = new Path2D(), f = x.f;
+  if (FORMAS[f]) FORMAS[f].forEach(([a, b], i) => { const [u, v] = P(a, b); i ? forma.lineTo(u, v) : forma.moveTo(u, v); });
+  else if (f === 'bolsa') { const [u, v] = P(20, 50); forma.roundRect(u, v, 60 * s, 46 * s, 7 * s); }
+  else if (f === 'tenis') { const q = (a, b, cc, d) => forma.quadraticCurveTo(...P(a, b), ...P(cc, d)); forma.moveTo(...P(14, 92)); forma.lineTo(...P(14, 72)); q(16, 58, 32, 60); forma.lineTo(...P(48, 58)); q(58, 72, 78, 74); q(88, 76, 88, 86); forma.lineTo(...P(88, 92)); }
+  else if (f === 'chapeu') { forma.ellipse(...P(50, 80), 40 * s, 10 * s, 0, 0, 7); forma.moveTo(...P(29, 80)); forma.quadraticCurveTo(...P(29, 44), ...P(50, 44)); forma.quadraticCurveTo(...P(71, 44), ...P(71, 80)); }
+  forma.closePath();
+  if (f === 'bolsa') { c.strokeStyle = x.c2 || x.c; c.lineWidth = 4 * s; c.beginPath(); c.moveTo(...P(34, 52)); c.bezierCurveTo(...P(34, 20), ...P(66, 20), ...P(66, 52)); c.stroke(); }
+  if (f === 'vestido' || f === 'blusa' || f === 'casaco') { c.strokeStyle = '#8a6e5c'; c.lineWidth = 1.6 * s; c.beginPath(); c.moveTo(...P(50, 14)); c.lineTo(...P(50, 6)); c.arc(...P(50, 3.2), 3 * s, Math.PI / 2, -Math.PI * .9, true); c.moveTo(...P(50, 9)); c.lineTo(...P(28, 19)); c.lineTo(...P(72, 19)); c.closePath(); c.stroke(); }
+  c.save(); c.shadowColor = 'rgba(80,30,30,.28)'; c.shadowBlur = 5 * s; c.shadowOffsetY = 2.2 * s; c.fillStyle = x.c; c.fill(forma); c.restore();
+  c.save(); c.clip(forma); const L = 125 * s;
+  if (x.p === 'listras') { c.fillStyle = x.c2; for (let i = -L; i < L * 2; i += 9 * s) c.fillRect(0, oy + i, W, 4 * s); }
+  if (x.p === 'poa') { c.fillStyle = x.c2; for (let a = 0; a < 110; a += 7) for (let b = 0; b < 125; b += 7) { c.beginPath(); c.arc(...P(a + (b % 14 ? 3.5 : 0), b), 1.5 * s, 0, 7); c.fill(); } }
+  if (x.p === 'xadrez') { c.fillStyle = x.c2; for (let a = 0; a < 110; a += 10) { c.globalAlpha = .45; c.fillRect(...P(a, 0), 4 * s, 125 * s); c.fillRect(...P(0, a), 110 * s, 4 * s); } c.globalAlpha = 1; }
+  if (x.p === 'palha') { c.strokeStyle = x.c2; c.lineWidth = .9 * s; for (let b = 50; b < 98; b += 4) { c.beginPath(); for (let a = 18; a < 82; a += 4) c.lineTo(...P(a, b + (a % 8 ? 1.6 : 0))); c.stroke(); } }
+  const g = c.createLinearGradient(...P(20, 0), ...P(80, 0)); g.addColorStop(0, 'rgba(0,0,0,.10)'); g.addColorStop(.45, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(0,0,0,.14)'); c.fillStyle = g; c.fill(forma); c.restore();
+  c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = .7 * s; const linha = (...p) => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(...P(...q)) : c.moveTo(...P(...q))); c.stroke(); };
+  if (f === 'vestido') linha([40, 48], [60, 48]); if (f === 'calca') { linha([32, 24], [68, 24]); linha([50, 24], [50, 40]); } if (f === 'saia') { linha([37, 38], [63, 38]); for (let a = 40; a < 62; a += 4) linha([a, 38], [a + (a - 50) * .55, 98]); }
+  if (f === 'short') linha([30, 42], [70, 42]); if (f === 'casaco') { linha([50, 32], [50, 104]); c.fillStyle = '#d9c3a5'; for (const b of [46, 62, 78]) { c.beginPath(); c.arc(...P(53, b), 1.4 * s, 0, 7); c.fill(); } }
+  if (f === 'tenis') { c.fillStyle = '#fff'; c.fillRect(...P(12, 90), 78 * s, 6 * s); c.strokeStyle = '#c46b7c'; c.lineWidth = 1.3 * s; for (const a of [34, 40, 46]) linha([a, 62], [a + 4, 70]); }
+  if (f === 'chapeu') { c.fillStyle = x.c2; c.fillRect(...P(29, 68), 42 * s, 6 * s); }
+}
+async function exemplos() {
+  if (D.pecas.size || D.lancs.size) return toast('Para incluir os exemplos, o estoque e o caixa precisam estar vazios.', 1);
+  const d = (n) => iso(new Date(Date.now() - n * 864e5)), ts = n => Date.now() - n * 864e5;
+  grava('donas', 'ex_d1', { nome: 'Marina Costa (exemplo)', tel: '', obs: 'Dona fictícia dos exemplos', ts: ts(80) });
+  const L = [
+    ['Vestido midi floral', 'Vestido', 'M', 'Excelente', 'Rosa queimado', 89.9, 25, 10, { f: 'vestido', c: '#c46b7c', p: 'poa', c2: '#f6e1e5' }],
+    ['Blusa de linho', 'Blusa e camisa', 'P', 'Bom', 'Off-white', 49.9, 12, 20, { f: 'blusa', c: '#efe6d6' }, { dia: 5, pag: 'pix', cliente: 'Júlia' }],
+    ['Calça jeans pantalona', 'Calça', '38', 'Excelente', 'Azul', 79.9, 0, 30, { f: 'calca', c: '#3f5f8a' }, { dia: 3, pag: 'credito', parc: 2, cliente: 'Fernanda' }, ['pct', 50]],
+    ['Saia plissada', 'Saia', 'M', 'Bom', 'Vinho', 59.9, 15, 70, { f: 'saia', c: '#7a2232' }, null, null, 69.9],
+    ['Jaqueta de couro', 'Casaco', 'G', 'Excelente', 'Preta', 159.9, 0, 15, { f: 'casaco', c: '#2f2a2a' }, null, ['pct', 50], 0, 'Ana Paula'],
+    ['Bolsa de palha', 'Bolsa', 'U', 'Novo com etiqueta', 'Natural', 69.9, 20, 8, { f: 'bolsa', c: '#d2b07a', p: 'palha', c2: '#a8834e' }],
+    ['Tênis branco', 'Calçado', '37', 'Bom', 'Branco', 99.9, 35, 25, { f: 'tenis', c: '#f4f1ec' }, { dia: 12, pag: 'debito', cliente: '' }],
+    ['Chapéu de feltro', 'Acessório', 'U', 'Excelente', 'Caramelo', 45, 10, 75, { f: 'chapeu', c: '#9a6a3c', c2: '#4a2d1a' }],
+    ['Short xadrez', 'Short', '40', 'Bom', 'Bege', 39.9, 8, 4, { f: 'short', c: '#c9b08c', p: 'xadrez', c2: '#7a2232' }],
+    ['Vestido infantil listrado', 'Infantil', '4 anos', 'Excelente', 'Rosa', 34.9, 0, 40, { f: 'infantil', c: '#f2c6d0', p: 'listras', c2: '#ffffff' }, null, ['val', 15]]];
+  const cv = document.createElement('canvas'), m = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; m.width = m.height = 300;
+  L.forEach(([nome, cat, tam, estado, cor, preco, custo, ent, fig, venda, consig, antes, reserva], k) => {
+    const i = 'ex_' + (k + 1); desenhaRoupa(cv.getContext('2d'), 1080, 1350, fig); desenhaRoupa(m.getContext('2d'), 300, 300, fig); gravaFoto(i, cv.toDataURL('image/jpeg', .82));
+    const p = { cod: 'TV-' + String(k + 1).padStart(4, '0'), ts: ts(ent), por: 'Exemplo', nome, cat, tam, estado, cor, med: '', obs: 'Peça de exemplo', entrada: d(ent), origem: consig ? 'consignada' : 'propria', dona: consig ? 'ex_d1' : '', repT: consig ? consig[0] : 'pct', repV: consig ? consig[1] : 0, custo: consig ? 0 : custo, extras: 0, preco, antes: antes || 0, mini: m.toDataURL('image/jpeg', .74), status: reserva ? 'reservada' : 'disponivel', reserva: reserva || '' };
+    if (venda) { const pr = preco, parc = venda.parc || 1; p.status = 'vendida'; p.venda = { data: d(venda.dia), ts: ts(venda.dia), cheio: pr, preco: pr, pag: venda.pag, parc, taxa: taxaDe(venda.pag, parc, pr), repasse: repDe(p, pr), repPago: '', cliente: venda.cliente, por: 'Exemplo' }; }
+    grava('pecas', i, p);
+    if (!consig && custo) grava('lancs', 'c_' + i, { t: 's', cat: 'Compra de peças', desc: 'Compra: ' + nome, valor: custo, data: d(ent), ts: ts(ent), por: 'Exemplo', ref: i });
+  });
+  grava('lancs', 'ex_l1', { t: 's', cat: 'Embalagem', desc: 'Sacolas e papel de seda (exemplo)', valor: 18, data: d(8), ts: ts(8), por: 'Exemplo' });
+  if ($('#tela')) desenha();
+}
+const temEx = () => [...D.pecas.keys()].some(k => k.startsWith('ex_'));
+async function tiraEx() {
+  if (!await pergunta('Apagar os exemplos?', 'As 10 peças de exemplo, a dona fictícia e os lançamentos delas saem do app. O que você cadastrou continua.', 'Apagar exemplos', 1)) return;
+  for (const c of ['pecas', 'donas', 'lancs']) for (const k of [...D[c].keys()]) if (k.startsWith('ex_') || k.startsWith('c_ex_')) grava(c, k, null);
+  for (let k = 1; k <= 10; k++) gravaFoto('ex_' + k, null);
+  try { localStorage.setItem('tevest_ex', 'apagado'); } catch {}
+  desenha(); toast('Exemplos apagados');
+}
+
 inicia();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>

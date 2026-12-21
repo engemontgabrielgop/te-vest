@@ -1,4 +1,4 @@
-const CACHE = 'tevest-v1', BASE = ['./', 'index.html', 'firebase.js', 'manifest.webmanifest', 'icone-192.png'];
+const CACHE = 'tevest-v2', BASE = ['./', 'index.html', 'firebase.js', 'manifest.webmanifest', 'icone-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(BASE.map(u => c.add(new Request(u, { cache: 'reload' })))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('tevest-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
